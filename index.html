@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NCR Air &amp; Weather Companion</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --ink: #14232b;
+      --muted: #4b5f69;
+      --bg: #e9eff2;
+      --line: #c4d3da;
+      --accent: #0e6f7a;
+      --accent-d: #0a4f58
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    body {
+      font-family: 'Atkinson Hyperlegible', Verdana, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding-bottom: 90px
+    }
+
+    .top {
+      background: var(--ink);
+      color: #fff;
+      padding: 14px 20px 0
+    }
+
+    .top-in {
+      max-width: 1080px;
+      margin: auto
+    }
+
+    .top h1 {
+      font-size: clamp(20px, 4vw, 27px)
+    }
+
+    .top p {
+      color: #b9cad2;
+      font-size: 14px
+    }
+
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      margin-top: 10px
+    }
+
+    nav a {
+      color: #cfdde4;
+      text-decoration: none;
+      padding: 11px 14px;
+      border-bottom: 4px solid transparent;
+      font-size: 16px
+    }
+
+    nav a[aria-current=page] {
+      color: #fff;
+      border-bottom-color: #5fd0dc;
+      font-weight: 700
+    }
+
+    nav a:hover {
+      color: #fff
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 20px auto;
+      padding: 0 14px
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px
+    }
+
+    h2 {
+      font-size: 21px;
+      margin-bottom: 10px
+    }
+
+    h3 {
+      font-size: 16px;
+      margin: 14px 0 6px
+    }
+
+    button,
+    select,
+    input {
+      font: inherit;
+      font-size: 16px;
+      padding: 10px 13px;
+      border: 1px solid #9db2bc;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink)
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent)
+    }
+
+    button:hover {
+      background: var(--accent-d)
+    }
+
+    button.ghost {
+      background: #fff;
+      color: var(--accent-d)
+    }
+
+    button[aria-pressed=true] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff
+    }
+
+    :focus-visible {
+      outline: 3px solid #f0a500;
+      outline-offset: 2px
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center
+    }
+
+    .row input[type=text] {
+      flex: 1 1 200px
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 14px
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px
+    }
+
+    .band {
+      border-radius: 10px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 240px;
+      background: #d6e0e5;
+      border: 1px solid var(--line);
+      transition: background .4s
+    }
+
+    .band .num {
+      font-size: clamp(70px, 15vw, 125px);
+      font-weight: 700;
+      line-height: 1;
+      margin: 4px 0
+    }
+
+    .band .cat {
+      font-size: 23px;
+      font-weight: 700
+    }
+
+    .band .tip {
+      margin-top: 8px;
+      font-size: 17px;
+      max-width: 46ch
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px
+    }
+
+    .stat {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px
+    }
+
+    .stat b {
+      display: block;
+      font-size: 26px
+    }
+
+    .stat span {
+      font-size: 14px;
+      color: var(--muted)
+    }
+
+    .wide {
+      grid-column: 1/-1
+    }
+
+    .scale {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px
+    }
+
+    .scale div {
+      flex: 1 1 140px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700
+    }
+
+    #map {
+      height: 480px;
+      border-radius: 8px;
+      border: 1px solid var(--line)
+    }
+
+    .lbl-city {
+      background: #14232bdd;
+      color: #fff;
+      border: 0;
+      box-shadow: none;
+      font-size: 12px;
+      padding: 1px 6px
+    }
+
+    .lbl-city:before {
+      display: none
+    }
+
+    .out {
+      background: #eef6f2;
+      border: 1px solid #bcd9c8;
+      border-radius: 10px;
+      padding: 16px;
+      margin-top: 12px
+    }
+
+    .pics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 12px
+    }
+
+    .pic {
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      border: 2px solid var(--ink)
+    }
+
+    .pic .big {
+      font-size: 54px;
+      line-height: 1.1
+    }
+
+    .pic div:last-child {
+      font-weight: 700;
+      font-size: 18px
+    }
+
+    #alertBar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 2000;
+      padding: 18px 20px;
+      font-size: 22px;
+      font-weight: 700;
+      text-align: center;
+      border-top: 6px solid var(--ink);
+      display: none
+    }
+
+    #alertBar.flash {
+      animation: fl 1s steps(2) infinite
+    }
+
+    @keyframes fl {
+      50% {
+        filter: invert(.9)
+      }
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      #alertBar.flash {
+        animation: none
+      }
+
+      .band {
+        transition: none
+      }
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-top: 10px
+    }
+
+    .g2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px
+    }
+
+    .g3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px
+    }
+
+    input[type=number],
+    select {
+      width: 100%;
+      margin-top: 4px
+    }
+
+    .sl {
+      background: #f4f8fa;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px
+    }
+
+    .sl.driver {
+      border: 2px solid var(--accent)
+    }
+
+    .sl .v {
+      font-size: 32px;
+      font-weight: 700
+    }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--accent);
+      padding: 0;
+      height: 28px
+    }
+
+    .fx {
+      display: grid;
+      gap: 8px;
+      margin-top: 8px
+    }
+
+    .fx div {
+      display: flex;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f4f8fa;
+      border-left: 6px solid #9db2bc
+    }
+
+    .fx .up {
+      border-left-color: #d9534f
+    }
+
+    .fx .down {
+      border-left-color: #2e8b57
+    }
+
+    .fx b {
+      min-width: 150px
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 15px
+    }
+
+    td,
+    th {
+      border: 1px solid var(--line);
+      padding: 7px 9px;
+      text-align: center
+    }
+
+    th {
+      background: #f4f8fa
+    }
+
+    .coef input {
+      width: 80px;
+      margin: 0;
+      padding: 6px
+    }
+
+    .seg {
+      display: flex;
+      height: 34px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      margin: 10px 0
+    }
+
+    .seg div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      overflow: hidden
+    }
+
+    .leg {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 14px
+    }
+
+    .leg i {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      margin-right: 5px
+    }
+
+    .cmp {
+      display: grid;
+      grid-template-columns: 150px 1fr 70px;
+      gap: 8px;
+      align-items: center;
+      margin: 6px 0;
+      font-size: 14px
+    }
+
+    .cmp span {
+      height: 16px;
+      border-radius: 4px;
+      display: block
+    }
+
+    .total {
+      font-size: 44px;
+      font-weight: 700;
+      line-height: 1.1
+    }
+
+    @media(max-width:720px) {
+
+      .hero,
+      .g2 {
+        grid-template-columns: 1fr
+      }
+
+      .fx div {
+        flex-direction: column;
+        gap: 2px
+      }
+
+      #map {
+        height: 360px
+      }
+
+      .cmp {
+        grid-template-columns: 100px 1fr 60px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="top">
+    <div class="top-in">
+      <h1>NCR Air &amp; Weather Companion</h1>
+      <p>Live weather and air quality for Delhi-NCR, in voice, visuals and pictures.</p>
+      <nav id="nav" aria-label="Pages"></nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- LIVE -->
+    <div id="p-live">
+      <section class="card">
+        <h2>Check any place</h2>
+        <div class="row">
+          <input type="text" id="city" value="Delhi" aria-label="City" placeholder="e.g. Noida, Gurugram">
+          <button onclick="getWeather()">Check weather</button>
+          <button class="ghost" onclick="getLocation()">Use my location</button>
+        </div>
+        <p id="status" role="status" aria-live="polite" style="margin-top:10px">Loading weather...</p>
+      </section>
+      <section class="hero" aria-label="Current conditions">
+        <div class="band" id="band" aria-live="polite">
+          <span id="place">US AQI</span><span class="num" id="aqi">--</span>
+          <span class="cat" id="aqiCat">Waiting for data</span><span class="tip" id="aqiTip"></span>
+        </div>
+        <div class="stats">
+          <div class="stat"><span>Temperature</span><b id="temp">--</b></div>
+          <div class="stat"><span>Humidity</span><b id="hum">--</b></div>
+          <div class="stat"><span>Wind speed</span><b id="wind">--</b></div>
+          <div class="stat"><span>Sky</span><b id="sky" style="font-size:20px">--</b></div>
+          <div class="stat"><span>PM2.5 (µg/m³)</span><b id="pm">--</b></div>
+          <div class="stat"><span>Cigarette equivalent</span><b id="cig">--</b></div>
+          <p class="muted wide stat" style="font-size:13px">Cigarette equivalent = PM2.5 ÷ 22 µg/m³ per cigarette a day.
+            A rough comparison, not a medical measurement.</p>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Colour guide</h2>
+        <div class="scale" id="scale"></div>
+      </section>
+    </div>
+
+    <!-- MAP -->
+    <div id="p-map" hidden>
+      <section class="card">
+        <h2>Delhi-NCR air quality map</h2>
+        <div id="map" role="img" aria-label="Map of Delhi-NCR coloured by air quality"></div>
+        <p class="muted" id="mapNote" style="margin:8px 0">Open this page to load the map.</p>
+        <button class="ghost" onclick="loadMap()">Refresh map</button>
+        <div class="scale" id="scale2"></div>
+      </section>
+    </div>
+
+    <!-- ACCESS -->
+    <div id="p-access" hidden>
+      <section class="card">
+        <h2>Accessibility centre</h2>
+        <p class="muted">Each mode reads from the live data. Load weather on the first page if it is empty.</p>
+        <div class="row" style="margin-top:10px">
+          <label for="lang" style="margin:0" class="muted">Voice language</label>
+          <select id="lang" style="width:auto">
+            <option value="en-IN">English</option>
+            <option value="hi-IN">हिन्दी (Hindi)</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button onclick="speakLive()">Blind mode: read it aloud</button>
+          <button class="ghost" onclick="stopSpeech()">Stop voice</button>
+          <button class="ghost" id="deafBtn" aria-pressed="false" onclick="toggleDeaf()">Deaf mode: visual + vibration
+            alerts</button>
+          <button class="ghost" id="picBtn" aria-pressed="false" onclick="togglePics()">Picture mode: no reading
+            needed</button>
+        </div>
+        <div class="out" id="accOut" role="status" aria-live="polite">Choose a mode.</div>
+        <div id="picOut"></div>
+      </section>
+    </div>
+
+    <!-- CARBON -->
+    <div id="p-carbon" hidden>
+      <section class="card">
+        <h2>Carbon footprint calculator</h2>
+        <p class="muted">Results update as you type. Defaults are a typical Delhi student household.</p>
+        <div class="g3">
+          <div>
+            <h3>Home</h3>
+            <label for="elec">Electricity (kWh/month, incl. AC)</label><input type="number" id="elec" min="0"
+              value="200">
+            <label for="lpg">LPG cylinders (14.2 kg) per month</label><input type="number" id="lpg" min="0" step="0.1"
+              value="0.7">
+          </div>
+          <div>
+            <h3>Travel (km per week)</h3>
+            <label for="car">Car</label><input type="number" id="car" min="0" value="50">
+            <label for="fuel">Car fuel</label><select id="fuel">
+              <option value="0.192">Petrol</option>
+              <option value="0.171">Diesel</option>
+              <option value="0.12">CNG</option>
+              <option value="ev">Electric</option>
+            </select>
+            <label for="two">Two-wheeler</label><input type="number" id="two" min="0" value="30">
+            <label for="auto">Auto-rickshaw</label><input type="number" id="auto" min="0" value="10">
+            <label for="pub">Metro / bus</label><input type="number" id="pub" min="0" value="40">
+          </div>
+          <div>
+            <h3>Flights and food</h3>
+            <label for="dom">Domestic flights (one-way) per year</label><input type="number" id="dom" min="0" value="2">
+            <label for="intl">International flights (one-way) per year</label><input type="number" id="intl" min="0"
+              value="0">
+            <label for="diet">Diet</label><select id="diet">
+              <option value="0.9">Vegan</option>
+              <option value="1.2" selected>Vegetarian</option>
+              <option value="1.5">Vegetarian + eggs</option>
+              <option value="1.9">Non-veg a few times a week</option>
+              <option value="2.8">Non-veg daily</option>
+            </select>
+          </div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Your yearly footprint</h2>
+        <div class="total" id="tot">--</div>
+        <div class="seg" id="seg" aria-hidden="true"></div>
+        <div class="leg" id="leg"></div>
+        <h3>How you compare (tonnes CO₂ per person per year)</h3>
+        <div id="cmp"></div>
+        <p class="muted">Reference averages are approximate (India about 2 t, world about 4.7 t, Paris-aligned 2030
+          about 2.3 t). Verify them against a current source before quoting in your report.</p>
+      </section>
+      <section class="card">
+        <h2>What if you changed?</h2>
+        <div class="g3">
+          <div><label for="w1">Move car km to metro/bus: <span id="w1v">0</span>%</label><input type="range" id="w1"
+              min="0" max="100" value="0"></div>
+          <div><label for="w2">Use AC less: <span id="w2v">0</span> hr/day</label><input type="range" id="w2" min="0"
+              max="8" step="0.5" value="0"></div>
+          <div><label for="w3">Rooftop solar share: <span id="w3v">0</span>%</label><input type="range" id="w3" min="0"
+              max="100" value="0"></div>
+        </div>
+        <div class="out" id="wi" aria-live="polite"></div>
+        <p class="muted" style="margin-top:8px">Illustrative factors (kg CO₂): grid 0.716/kWh, LPG 42/cylinder, petrol
+          car 0.192/km, diesel 0.171, CNG 0.12, EV 0.15 kWh/km × grid, two-wheeler 0.05, auto 0.1, metro/bus 0.04,
+          flights 150 (domestic) and 700 (international) per one-way trip, AC 1.2 kWh/hr over about 180 days, food 0.9
+          to 2.8 kg/day by diet.</p>
+      </section>
+    </div>
+
+    <!-- LAB -->
+    <div id="p-lab" hidden>
+      <section class="card">
+        <h2>Cause and effect lab</h2>
+        <div class="row">
+          <button id="bReal" aria-pressed="true" onclick="labTab('real')">Real analysis</button>
+          <button id="bSim" class="ghost" aria-pressed="false" onclick="labTab('sim')">Teaching model (simple)</button>
+        </div>
+      </section>
+
+      <div id="lab-real">
+        <section class="card">
+          <h2>Real analysis: what drives PM2.5?</h2>
+          <p id="rStatus" role="status" class="muted">Loading 90 days of hourly data...</p>
+          <div class="row" style="margin-top:8px"><button class="ghost" onclick="loadReal()">Re-run for the current
+              city</button></div>
+          <div id="rBody" hidden>
+            <div class="out" id="rHead"></div>
+            <h3>Effect of each factor, with the others held fixed</h3>
+            <div style="overflow-x:auto">
+              <table id="rTable"></table>
+            </div>
+            <p class="muted" style="margin-top:6px">✓ means statistically clear (p &lt; 0.05). Strength compares factors
+              on one scale. Hour of day and a season trend are included as controls.</p>
+            <h3>Does it work on days it has not seen?</h3>
+            <div style="overflow-x:auto">
+              <table id="rCV"></table>
+            </div>
+            <p class="muted" id="rCVnote" style="margin-top:6px"></p>
+            <h3>Raw averages, no model (average PM2.5 in µg/m³ by fifths of the data)</h3>
+            <div class="g2" id="rBins"></div>
+            <h3>Try a scenario</h3>
+            <div class="g3">
+              <div class="sl"><b>Wind speed</b>
+                <div class="v"><span id="rv-w"></span> km/h</div><input type="range" id="r-w" aria-label="Wind speed">
+              </div>
+              <div class="sl"><b>Humidity</b>
+                <div class="v"><span id="rv-h"></span>%</div><input type="range" id="r-h" aria-label="Humidity">
+              </div>
+              <div class="sl"><b>Temperature</b>
+                <div class="v"><span id="rv-t"></span>°C</div><input type="range" id="r-t" aria-label="Temperature">
+              </div>
+              <div class="sl"><b>Air pressure</b>
+                <div class="v"><span id="rv-p"></span> hPa</div><input type="range" id="r-p" aria-label="Air pressure">
+              </div>
+              <div class="sl"><b>Boundary-layer height</b>
+                <div class="v"><span id="rv-b"></span> m</div><input type="range" id="r-b"
+                  aria-label="Boundary-layer height">
+              </div>
+              <div class="sl"><b>Hour of day</b>
+                <div class="v"><span id="rv-hr"></span></div><input type="range" id="r-hr" min="0" max="23" value="12"
+                  aria-label="Hour of day">
+                <label style="font-weight:400"><input type="checkbox" id="r-r" style="width:auto"> Raining</label>
+              </div>
+            </div>
+            <div class="band" id="rBand" style="min-height:0;margin-top:14px;padding:16px" aria-live="polite"><span
+                class="cat" id="rCat"></span><span class="tip" id="rTip"></span></div>
+            <h3>Method and limits</h3>
+            <p class="muted">Hourly PM2.5, wind, humidity, temperature, pressure, rain and boundary-layer height (how
+              deep the lowest layer of air is, which sets how much it dilutes pollution) from Open-Meteo. We fit a
+              log-linear regression: ln(PM2.5) on the factors, so effects read as percentage changes. Standard errors
+              are Newey-West (24-hour lag) because neighbouring hours are correlated. Validation holds out 3-day blocks,
+              fits on the rest, and scores the held-out days. The scenario's range is the 10th to 90th percentile of the
+              model's errors. This shows association, not proof of cause. Over about 90 days, season and weather move
+              together, so temperature and pressure partly stand in for the seasonal trend. Traffic, stubble burning,
+              festivals and industry are not in the model, and these are modelled values, not station readings.</p>
+          </div>
+        </section>
+      </div>
+
+      <div id="lab-sim" hidden>
+        <section class="card">
+          <h2>Teaching model with your own strengths</h2>
+          <p class="muted">Edit how strongly each variable pushes the others (−1 to +1), then move the sliders.</p>
+          <div style="overflow-x:auto;margin-top:10px">
+            <table class="coef" id="coef"></table>
+          </div>
+          <div class="row" style="margin:12px 0"><button onclick="loadLive()">Start from today's live
+              values</button><button class="ghost" onclick="resetSim()">Reset sliders and strengths</button></div>
+          <div class="g2" id="simBoxes"></div>
+        </section>
+        <section class="card">
+          <h2>What changed, and why</h2>
+          <div class="fx" id="fx">
+            <p class="muted">Move a slider to see its effects.</p>
+          </div>
+          <div class="band" id="cBand" style="min-height:0;margin-top:14px;padding:16px"><span class="cat"
+              id="cCat"></span><span class="tip" id="cTip"></span></div>
+          <p class="muted" style="margin-top:10px">A teaching toy: the strengths are assumptions you can change, not
+            measurements. For measured relationships, use the Real analysis.</p>
+        </section>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div id="p-about" hidden>
+      <section class="card">
+        <h2>About this project</h2>
+        <p><b>Problem:</b> SIH 2026 problem statement SIH26082, air pollution and weather coupling for Delhi-NCR.
+          Residents get an AQI number, but little help understanding what it means for them or why it is high.</p>
+        <h3>Goals</h3>
+        <p>Show live air and weather data, explain how they relate using real data, and make the information usable by
+          blind, deaf and non-reading users.</p>
+        <h3>SDGs</h3>
+        <p>SDG 3 Good health and well-being · SDG 11 Sustainable cities · SDG 13 Climate action</p>
+        <h3>Technology and data</h3>
+        <p>HTML, CSS and JavaScript. Open-Meteo weather, air quality and geocoding APIs. Leaflet with OpenStreetMap for
+          the map. Browser speech synthesis and vibration for accessibility.</p>
+        <h3>Limitations</h3>
+        <p>Map values are modelled estimates, not station readings. The cigarette and carbon figures are approximations.
+          The regression shows correlation, not cause. This is not a forecasting system or medical advice.</p>
+        <h3>Team</h3>
+        <p class="muted"><u>Raghavendra Choudhary</u>- Dev
+          <br><u>Aykansh Singh</u>- Fil
+          <br><u>Aditya Rewani</u>- Test
+        </p>
+      </section>
+    </div>
+  </main>
+  <div id="alertBar" role="alert"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const CATS = [
+      { max: 50, en: 'Good', hi: 'अच्छी', face: '😀', bg: '#a7e8b0', map: '#00b050', tip: 'Air is clean. Enjoy being outdoors.', tipHi: 'हवा साफ है। बाहर घूमना ठीक है।' },
+      { max: 100, en: 'Moderate', hi: 'मध्यम', face: '🙂', bg: '#ffe58a', map: '#ffd400', tip: 'Fine for most people. Very sensitive people should take it easy.', tipHi: 'ज़्यादातर लोगों के लिए ठीक है। बहुत संवेदनशील लोग सावधान रहें।' },
+      { max: 150, en: 'Unhealthy for sensitive groups', hi: 'संवेदनशील लोगों के लिए खराब', face: '😐', bg: '#ffc078', map: '#ff7e00', tip: 'Children, older adults and people with asthma should limit time outdoors.', tipHi: 'बच्चे, बुज़ुर्ग और दमा के मरीज़ बाहर कम समय बिताएं।' },
+      { max: 200, en: 'Unhealthy', hi: 'खराब', face: '😷', bg: '#ff9999', map: '#e53935', tip: 'Cut down on outdoor exertion. Wear an N95 mask outside.', tipHi: 'बाहर की मेहनत कम करें। बाहर N95 मास्क पहनें।' },
+      { max: 300, en: 'Very unhealthy', hi: 'बहुत खराब', face: '🤢', bg: '#d9b3f5', map: '#8f3f97', tip: 'Avoid outdoor activity. Keep windows closed.', tipHi: 'बाहर जाने से बचें। खिड़कियां बंद रखें।' },
+      { max: Infinity, en: 'Hazardous', hi: 'ख़तरनाक', face: '☠️', bg: '#b98c8c', map: '#7e0023', tip: 'Stay indoors. Use an air purifier if you have one.', tipHi: 'घर के अंदर रहें। हो सके तो एयर प्योरिफ़ायर चलाएं।' }];
+    const RT = ['0–50', '51–100', '101–150', '151–200', '201–300', '301+'];
+    const cat = a => CATS.find(c => a <= c.max);
+    const scaleHTML = CATS.map((c, i) => `<div style="background:${c.bg}">${RT[i]}<br>${c.en}</div>`).join('');
+    $('scale').innerHTML = scaleHTML; $('scale2').innerHTML = scaleHTML;
+    function skyOf(c) { if (c === 0) return ['Clear sky', '☀️']; if (c <= 3) return ['Partly cloudy', '⛅']; if (c <= 48) return ['Fog', '🌫️']; if (c <= 57) return ['Drizzle', '🌦️']; if (c <= 67) return ['Rain', '🌧️']; if (c <= 77) return ['Snow', '❄️']; if (c <= 82) return ['Rain showers', '🌦️']; if (c <= 86) return ['Snow showers', '❄️']; return ['Thunderstorm', '⛈️']; }
+
+    /* ---------- Pages ---------- */
+    const PAGES = [['live', 'Live weather'], ['map', 'NCR map'], ['carbon', 'Carbon footprint'], ['lab', 'Cause & effect lab'], ['access', 'Accessibility'], ['about', 'About']];
+    $('nav').innerHTML = PAGES.map(p => `<a href="#/${p[0]}" id="n-${p[0]}">${p[1]}</a>`).join('');
+    let realLoaded = false;
+    function route() {
+      let p = location.hash.replace('#/', '') || 'live'; if (!PAGES.some(x => x[0] === p)) p = 'live';
+      PAGES.forEach(x => { $('p-' + x[0]).hidden = x[0] !== p; const n = $('n-' + x[0]); x[0] === p ? n.setAttribute('aria-current', 'page') : n.removeAttribute('aria-current'); });
+      if (p === 'map') openMap(); if (p === 'lab' && (!realLoaded || (live && R && R.name !== live.place))) loadReal(); scrollTo(0, 0);
+    }
+    addEventListener('hashchange', route);
+
+    /* ---------- Live weather ---------- */
+    let live = null, deafOn = false, picOn = false;
+    async function loadWeather(lat, lon, place) {
+      try {
+        const [wr, ar] = await Promise.all([
+          fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=auto`),
+          fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=us_aqi,pm2_5`)]);
+        if (!wr.ok || !ar.ok) throw new Error('Unable to retrieve live data.');
+        const w = (await wr.json()).current, a = (await ar.json()).current;
+        if (!w || !a) throw new Error('Weather or air quality data unavailable.');
+        live = { place, lat, lon, t: w.temperature_2m, h: w.relative_humidity_2m, w: w.wind_speed_10m, code: w.weather_code, aqi: a.us_aqi, pm: a.pm2_5 };
+        $('status').textContent = 'Showing live data for ' + place + '.'; render();
+      } catch (e) { $('status').textContent = 'Error: ' + e.message + ' Check your internet connection.'; }
+    }
+    function render() {
+      const L = live, c = L.aqi == null ? null : cat(L.aqi), sky = skyOf(L.code);
+      $('place').textContent = L.place + ' · US AQI'; $('aqi').textContent = L.aqi ?? '--';
+      $('aqiCat').textContent = c ? c.en : 'Air quality data unavailable'; $('aqiTip').textContent = c ? c.tip : '';
+      $('band').style.background = c ? c.bg : '#d6e0e5';
+      $('temp').textContent = L.t + ' °C'; $('hum').textContent = L.h + '%'; $('wind').textContent = L.w + ' km/h';
+      $('sky').textContent = sky[1] + ' ' + sky[0]; $('pm').textContent = L.pm ?? '--';
+      $('cig').textContent = L.pm == null ? '--' : (L.pm / 22).toFixed(1) + ' / day';
+      $('accOut').textContent = `${L.place}: ${L.t} °C, humidity ${L.h}%, wind ${L.w} km/h, AQI ${L.aqi} (${c ? c.en : 'unknown'}).`;
+      if (deafOn) showAlert(); if (picOn) drawPics();
+    }
+    async function getWeather() {
+      const city = $('city').value.trim();
+      if (!city) { $('status').textContent = 'Please enter a city name.'; return; }
+      $('status').textContent = 'Searching for ' + city + '...';
+      try {
+        const d = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(city) + '&count=1&language=en&format=json')).json();
+        if (!d.results || !d.results.length) throw new Error('City not found. Try another spelling.');
+        await loadWeather(d.results[0].latitude, d.results[0].longitude, d.results[0].name);
+      } catch (e) { $('status').textContent = e.message; }
+    }
+    function getLocation() {
+      if (!navigator.geolocation) { $('status').textContent = 'Location is not supported in this browser.'; return; }
+      $('status').textContent = 'Requesting location permission...';
+      navigator.geolocation.getCurrentPosition(p => loadWeather(p.coords.latitude, p.coords.longitude, 'Your location'), () => { $('status').textContent = 'Location unavailable. Please search for a city.'; });
+    }
+
+    /* ---------- Map ---------- */
+    let map = null, aqiLayer = null;
+    const CITIES = [['Delhi', 28.61, 77.21], ['Noida', 28.57, 77.32], ['Gurugram', 28.46, 77.03], ['Ghaziabad', 28.67, 77.44], ['Faridabad', 28.41, 77.31]];
+    function openMap() {
+      if (map) { setTimeout(() => map.invalidateSize(), 50); return; }
+      if (typeof L === 'undefined') { $('mapNote').textContent = 'Map library could not load. Check your internet connection.'; return; }
+      map = L.map('map', { scrollWheelZoom: false }).setView([28.6, 77.22], 9);
+      const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 14, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+      aqiLayer = L.tileLayer('https://tiles.aqicn.org/tiles/usepa-aqi/{z}/{x}/{y}.png', { maxZoom: 14, opacity: 0.75, attribution: 'Air Quality Tiles &copy; <a href="https://aqicn.org" target="_blank" rel="noopener">WAQI</a>' }).addTo(map);
+      L.control.layers({ 'OpenStreetMap': osmLayer }, { 'Air Quality (US EPA AQI)': aqiLayer }).addTo(map);
+      CITIES.forEach(c => L.circleMarker([c[1], c[2]], { radius: 4, color: '#14232b', fillColor: '#14232b', fillOpacity: 1 }).bindTooltip(c[0], { permanent: true, direction: 'right', className: 'lbl-city' }).addTo(map));
+      $('mapNote').textContent = 'Air quality map tiles provided by WAQI (US EPA AQI) over OpenStreetMap. Use the layer control in the top-right to toggle the AQI overlay.';
+    }
+    function loadMap() {
+      if (!map) return;
+      if (aqiLayer) aqiLayer.redraw();
+      map.setView([28.6, 77.22], 9);
+      map.invalidateSize();
+    }
+
+    /* ---------- Accessibility ---------- */
+    let activeUtterance = null, speakTimer = null, speakKeepAlive = null, voicesCache = [];
+    if ('speechSynthesis' in window) {
+      const loadVoices = () => { voicesCache = speechSynthesis.getVoices(); };
+      loadVoices();
+      if ('onvoiceschanged' in speechSynthesis) speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    function pickVoice(lang) {
+      const vs = voicesCache.length ? voicesCache : speechSynthesis.getVoices();
+      const target = lang.toLowerCase(), prefix = target.split('-')[0];
+      return vs.find(v => v.localService && v.lang.toLowerCase() === target)
+        || vs.find(v => v.lang.toLowerCase() === target)
+        || vs.find(v => v.localService && v.lang.toLowerCase().startsWith(prefix))
+        || vs.find(v => v.lang.toLowerCase().startsWith(prefix))
+        || vs.find(v => v.localService && v.default)
+        || vs.find(v => v.default)
+        || vs[0] || null;
+    }
+    function clearSpeakTimers() {
+      clearTimeout(speakTimer);
+      clearInterval(speakKeepAlive);
+      speakKeepAlive = null;
+    }
+    function speak(t) {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        $('accOut').textContent = 'Speech is not supported in this browser.'; return;
+      }
+      clearSpeakTimers();
+      const needsCancel = speechSynthesis.speaking || speechSynthesis.pending;
+      if (needsCancel) speechSynthesis.cancel();
+      const runSpeak = () => {
+        const lang = $('lang').value, voice = pickVoice(lang);
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = voice ? voice.lang : lang;
+        if (voice) u.voice = voice;
+        u.volume = 1; u.rate = .9; u.pitch = 1;
+        $('accOut').textContent = t;
+        u.onstart = () => {
+          $('accOut').textContent = 'Speaking: ' + t;
+          speakKeepAlive = setInterval(() => {
+            if (speechSynthesis.paused) speechSynthesis.resume();
+          }, 5000);
+        };
+        u.onend = () => { clearSpeakTimers(); activeUtterance = null; $('accOut').textContent = t; };
+        u.onerror = e => {
+          clearSpeakTimers(); activeUtterance = null;
+          if (e.error !== 'interrupted' && e.error !== 'canceled') {
+            $('accOut').textContent = 'Could not play voice. Check browser or system audio.';
+          }
+        };
+        activeUtterance = u;
+        if (speechSynthesis.paused) speechSynthesis.resume();
+        speechSynthesis.speak(u);
+      };
+      if (needsCancel) speakTimer = setTimeout(runSpeak, 50);
+      else runSpeak();
+    }
+    function stopSpeech() {
+      clearSpeakTimers();
+      activeUtterance = null;
+      if ('speechSynthesis' in window) {
+        speechSynthesis.cancel();
+        $('accOut').textContent = 'Voice stopped.';
+      }
+    }
+    function speakLive() {
+      if (!live) { speak('Please load weather first.'); return; }
+      const c = live.aqi == null ? null : cat(live.aqi), hi = $('lang').value === 'hi-IN';
+      speak(hi ? `${live.place} में तापमान ${live.t} डिग्री सेल्सियस है। नमी ${live.h} प्रतिशत। हवा की गति ${live.w} किलोमीटर प्रति घंटा। वायु गुणवत्ता सूचकांक ${live.aqi}, ${c ? c.hi : ''}। ${c ? c.tipHi : ''}`
+        : `Weather in ${live.place}. Temperature is ${live.t} degrees Celsius. Humidity is ${live.h} percent. Wind speed is ${live.w} kilometres per hour. Air quality index is ${live.aqi}, ${c ? c.en : 'unknown'}. ${c ? c.tip : ''}`);
+    }
+    function toggleDeaf() { deafOn = !deafOn; $('deafBtn').setAttribute('aria-pressed', deafOn); deafOn ? showAlert() : $('alertBar').style.display = 'none'; }
+    function showAlert() {
+      const b = $('alertBar'); b.style.display = 'block';
+      if (!live || live.aqi == null) { b.style.background = '#fff'; b.textContent = 'Load weather to see alerts.'; return; }
+      const c = cat(live.aqi); b.style.background = c.bg; b.textContent = `${c.face} AQI ${live.aqi}: ${c.en}. ${c.tip}`;
+      b.classList.toggle('flash', live.aqi > 150); if (live.aqi > 150 && navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    }
+    function togglePics() { picOn = !picOn; $('picBtn').setAttribute('aria-pressed', picOn); picOn ? drawPics() : $('picOut').innerHTML = ''; }
+    function drawPics() {
+      if (!live) { $('picOut').innerHTML = '<p class="muted">Load weather first.</p>'; return; }
+      const a = live.aqi ?? 0, c = live.aqi == null ? CATS[1] : cat(a);
+      const heat = live.t >= 38 ? ['🥵', 'Very hot', '#ff9999'] : live.t >= 32 ? ['☀️', 'Hot', '#ffc078'] : live.t <= 10 ? ['🥶', 'Cold', '#bfe3f5'] : ['🙂', 'Comfortable', '#a7e8b0'];
+      const T = [[c.face, 'Air: ' + c.en, c.bg], [a > 100 ? '😷' : '👍', a > 100 ? 'Wear a mask' : 'No mask needed', a > 100 ? '#ff9999' : '#a7e8b0'],
+      [a > 200 ? '🏠' : a > 100 ? '⚠️' : '🚶', a > 200 ? 'Stay inside' : a > 100 ? 'Go out less' : 'Outside is fine', a > 200 ? '#d9b3f5' : a > 100 ? '#ffc078' : '#a7e8b0'],
+      [heat[0], heat[1] + ' ' + live.t + '°C', heat[2]], ['💨', 'Wind ' + live.w + ' km/h', '#e9eff2'], ['💧', 'Humidity ' + live.h + '%', '#e9eff2']];
+      $('picOut').innerHTML = '<div class="pics">' + T.map(t => `<div class="pic" style="background:${t[2]}"><div class="big">${t[0]}</div><div>${t[1]}</div></div>`).join('')
+        + '</div><div class="row" style="margin-top:12px"><button style="font-size:22px;padding:16px 22px" onclick="speakLive()">🔊 Tap to hear</button></div>';
+    }
+
+    /* ---------- Carbon ---------- */
+    const GRID = 0.716;
+    function footprint(s) {
+      const kwh = s.elec * 12 * (1 - s.solar / 100) - s.acCut * 1.2 * 180 * GRID / GRID; // kWh/yr
+      const car = s.car * (1 - s.shift / 100), pub = s.pub + s.car * s.shift / 100;
+      const f = s.fuel === 'ev' ? 0.15 * GRID : +s.fuel;
+      return {
+        'Electricity': Math.max(0, kwh) * GRID, 'Cooking (LPG)': s.lpg * 12 * 42,
+        'Road travel': (car * f + s.two * 0.05 + s.auto * 0.1 + pub * 0.04) * 52, 'Flights': s.dom * 150 + s.intl * 700, 'Food': s.diet * 365
+      };
+    }
+    const CCOL = { 'Electricity': '#0e6f7a', 'Cooking (LPG)': '#e08a1e', 'Road travel': '#5b6bbf', 'Flights': '#b5475b', 'Food': '#4f9a3f' };
+    function readCarbon(extra) {
+      const n = id => Math.max(0, +$(id).value || 0);
+      return Object.assign({ elec: n('elec'), lpg: n('lpg'), car: n('car'), fuel: $('fuel').value, two: n('two'), auto: n('auto'), pub: n('pub'), dom: n('dom'), intl: n('intl'), diet: +$('diet').value, shift: 0, acCut: 0, solar: 0 }, extra || {});
+    }
+    function sum(o) { return Object.values(o).reduce((a, b) => a + b, 0); }
+    function updCarbon() {
+      const base = footprint(readCarbon()), T = sum(base);
+      $('tot').textContent = (T / 1000).toFixed(2) + ' tonnes CO₂ / year';
+      $('seg').innerHTML = Object.keys(base).map(k => `<div style="width:${T ? base[k] / T * 100 : 0}%;background:${CCOL[k]}">${T && base[k] / T > .09 ? Math.round(base[k] / T * 100) + '%' : ''}</div>`).join('');
+      $('leg').innerHTML = Object.keys(base).map(k => `<span><i style="background:${CCOL[k]}"></i>${k}: ${(base[k] / 1000).toFixed(2)} t</span>`).join('');
+      const t = T / 1000, mx = Math.max(t, 5) * 1.05;
+      $('cmp').innerHTML = [['You', t, '#0e6f7a'], ['India average', 2.0, '#9db2bc'], ['Paris-aligned 2030', 2.3, '#9db2bc'], ['World average', 4.7, '#9db2bc']]
+        .map(r => `<div class="cmp"><span style="all:unset">${r[0]}</span><span style="width:${r[1] / mx * 100}%;background:${r[2]}"></span><span style="all:unset;text-align:right">${r[1].toFixed(1)} t</span></div>`).join('');
+      const sh = +$('w1').value, ac = +$('w2').value, so = +$('w3').value;
+      $('w1v').textContent = sh; $('w2v').textContent = ac; $('w3v').textContent = so;
+      const sc = sum(footprint(readCarbon({ shift: sh, acCut: ac, solar: so }))), save = T - sc;
+      const top = Object.keys(base).sort((a, b) => base[b] - base[a])[0];
+      $('wi').innerHTML = `<p>With these changes: <b>${(sc / 1000).toFixed(2)} t/year</b>, saving <b>${Math.round(save)} kg</b> (${T ? (save / T * 100).toFixed(0) : 0}%).</p><p>Your biggest source today is <b>${top}</b> at ${(base[top] / 1000).toFixed(2)} t/year.</p>`;
+    }
+    document.querySelectorAll('#p-carbon input,#p-carbon select').forEach(e => e.addEventListener('input', updCarbon));
+
+    /* ---------- Lab: tabs ---------- */
+    function labTab(t) {
+      $('lab-real').hidden = t !== 'real'; $('lab-sim').hidden = t !== 'sim';
+      $('bReal').setAttribute('aria-pressed', t === 'real'); $('bSim').setAttribute('aria-pressed', t === 'sim');
+      $('bReal').className = t === 'real' ? '' : 'ghost'; $('bSim').className = t === 'sim' ? '' : 'ghost';
+    }
+
+    /* ---------- Lab: real data analysis ---------- */
+    let R = null;
+    const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+    function matInv(A) {
+      const n = A.length, M = A.map((r, i) => [...r, ...Array.from({ length: n }, (_, j) => +(i === j))]);
+      for (let i = 0; i < n; i++) {
+        let p = i; for (let j = i + 1; j < n; j++)if (Math.abs(M[j][i]) > Math.abs(M[p][i])) p = j;
+        [M[i], M[p]] = [M[p], M[i]]; const d = M[i][i]; for (let c = 0; c < 2 * n; c++)M[i][c] /= d;
+        for (let j = 0; j < n; j++)if (j !== i) { const f = M[j][i]; for (let c = 0; c < 2 * n; c++)M[j][c] -= f * M[i][c]; }
+      }
+      return M.map(r => r.slice(n));
+    }
+    function erf(x) {
+      const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + .3275911 * x);
+      return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x));
+    }
+    const Phi = z => .5 * (1 + erf(z / Math.SQRT2));
+    const quant = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))]; };
+    const BP = [[0, 9, 0, 50], [9.1, 35.4, 51, 100], [35.5, 55.4, 101, 150], [55.5, 125.4, 151, 200], [125.5, 225.4, 201, 300], [225.5, 500, 301, 500]];
+    function pm2aqi(pm) { const b = BP.find(x => pm <= x[1]) || BP[5]; return (b[3] - b[2]) / (b[1] - b[0]) * (Math.max(pm, b[0]) - b[0]) + b[2]; }
+
+    // Factors: u = size of the step used to quote an effect; ctl = control variable (not quoted)
+    const FEAT = [
+      { name: 'Wind speed', step: '+5 km/h', u: 5 }, { name: 'Humidity', step: '+10 %', u: 10 }, { name: 'Temperature', step: '+5 °C', u: 5 },
+      { name: 'Air pressure', step: '+5 hPa', u: 5 }, { name: 'Boundary-layer height', step: 'doubling', u: Math.LN2 }, { name: 'Rain in that hour', step: 'wet vs dry', u: 1 },
+      { name: 'Hour of day (sin)', ctl: 1 }, { name: 'Hour of day (cos)', ctl: 1 }, { name: 'Season trend', ctl: 1 }];
+    const feats = (v, hr, day) => [v[0], v[1], v[2], v[3], Math.log(Math.max(v[4], 10)), v[5] > 0.1 ? 1 : 0, Math.sin(2 * Math.PI * hr / 24), Math.cos(2 * Math.PI * hr / 24), day];
+
+    function makeRows(w, a) {
+      const am = {}; a.time.forEach((t, i) => am[t] = a.pm2_5[i]);
+      const rows = [], N = w.time.length - 24; // drop today (contains forecast hours)
+      for (let i = 0; i < N; i++) {
+        const pm = am[w.time[i]], v = [w.wind_speed_10m[i], w.relative_humidity_2m[i], w.temperature_2m[i], w.surface_pressure[i], w.boundary_layer_height[i], w.precipitation[i]];
+        if (pm == null || v.some(x => x == null)) continue;
+        rows.push({ i, pm: Math.max(pm, 1), hr: +w.time[i].slice(11, 13), day: Math.floor(i / 24), v });
+      }
+      return rows;
+    }
+    function zfit(F, y, act) { // OLS on standardised columns, so coefficients are comparable
+      const k = act.length, mu = [], sd = [];
+      act.forEach(j => { const c = F.map(r => r[j]), m = mean(c); mu.push(m); sd.push(Math.sqrt(mean(c.map(x => (x - m) ** 2))) || 1); });
+      const X = F.map(r => [1, ...act.map((j, q) => (r[j] - mu[q]) / sd[q])]);
+      const A = Array.from({ length: k + 1 }, () => Array(k + 1).fill(0)), B = Array(k + 1).fill(0);
+      X.forEach((r, t) => { for (let i = 0; i <= k; i++) { B[i] += r[i] * y[t]; for (let j = 0; j <= k; j++)A[i][j] += r[i] * r[j]; } });
+      const inv = matInv(A), b = inv.map(row => row.reduce((s, v, i) => s + v * B[i], 0));
+      return { act, mu, sd, X, b, inv };
+    }
+    const predZ = (m, f) => m.b[0] + m.act.reduce((s, j, q) => s + m.b[q + 1] * (f[j] - m.mu[q]) / m.sd[q], 0);
+    function hacSE(m, e, L) { // Newey-West: standard errors that allow for hour-to-hour correlation
+      const n = e.length, k = m.b.length, S = Array.from({ length: k }, () => Array(k).fill(0));
+      for (let l = 0; l <= L; l++) {
+        const w = l ? 1 - l / (L + 1) : 1;
+        for (let t = l; t < n; t++) {
+          const s = e[t] * e[t - l], a = m.X[t], b = m.X[t - l];
+          for (let i = 0; i < k; i++) { const ai = a[i] * s; for (let j = 0; j < k; j++) { const v = ai * b[j] * w; S[i][j] += v; if (l) S[j][i] += v; } }
+        }
+      }
+      const T = m.inv.map(r => S[0].map((_, j) => r.reduce((s, v, i) => s + v * S[i][j], 0)));
+      return m.inv.map((r, i) => Math.sqrt(Math.max(0, n / (n - k) * T[i].reduce((s, v, j) => s + v * m.inv[j][i], 0))));
+    }
+    function binsOf(rows, get, nb = 5) {
+      const s = rows.map(r => ({ x: get(r), pm: r.pm })).sort((a, b) => a.x - b.x), out = [];
+      for (let i = 0; i < nb; i++) { const a = s.slice(Math.floor(i * s.length / nb), Math.floor((i + 1) * s.length / nb)); out.push({ lo: a[0].x, hi: a[a.length - 1].x, m: mean(a.map(z => z.pm)) }); }
+      return out;
+    }
+    function analyze(rows) {
+      const F = rows.map(r => feats(r.v, r.hr, r.day)), y = rows.map(r => Math.log(r.pm)), n = rows.length;
+      const act = FEAT.map((_, j) => j).filter(j => { const c = F.map(r => r[j]), m = mean(c); return Math.sqrt(mean(c.map(x => (x - m) ** 2))) > 1e-9; });
+      const m = zfit(F, y, act), k = act.length;
+      const e = y.map((v, i) => v - m.X[i].reduce((s, x, q) => s + x * m.b[q], 0));
+      const ym = mean(y), sst = y.reduce((s, v) => s + (v - ym) ** 2, 0), r2 = 1 - e.reduce((s, x) => s + x * x, 0) / sst;
+      const adj = 1 - (1 - r2) * (n - 1) / (n - k - 1), se = hacSE(m, e, 24), smear = mean(e.map(Math.exp));
+      const terms = [];
+      act.forEach((j, q) => {
+        if (FEAT[j].ctl) return;
+        const b = m.b[q + 1] / m.sd[q], s = se[q + 1] / m.sd[q], u = FEAT[j].u, z = m.b[q + 1] / se[q + 1];
+        terms.push({ name: FEAT[j].name, step: FEAT[j].step, pct: (Math.exp(b * u) - 1) * 100, lo: (Math.exp((b - 1.96 * s) * u) - 1) * 100, hi: (Math.exp((b + 1.96 * s) * u) - 1) * 100, p: 2 * (1 - Phi(Math.abs(z))), strength: Math.abs(m.b[q + 1]) });
+      });
+      // blocked cross-validation: hold out 3-day blocks, fit on the rest, score on the held-out days
+      const pmAt = {}; rows.forEach(r => pmAt[r.i] = r.pm);
+      const K = 5, blk = i => Math.floor(rows[i].day / 3) % K, all = rows.map((_, i) => i);
+      let sseM = 0, sseP = 0, sst2 = 0, maeM = 0, maeB = 0, maeP = 0, cnt = 0;
+      for (let f = 0; f < K; f++) {
+        const tr = all.filter(i => blk(i) !== f), te = all.filter(i => blk(i) === f); if (tr.length < 200 || !te.length) continue;
+        const mf = zfit(tr.map(i => F[i]), tr.map(i => y[i]), act), sf = mean(tr.map(i => Math.exp(y[i] - predZ(mf, F[i])))), yb = mean(tr.map(i => y[i])), pb = mean(tr.map(i => rows[i].pm));
+        te.forEach(i => {
+          const p24 = pmAt[rows[i].i - 24]; if (p24 == null) return; const lp = predZ(mf, F[i]);
+          sseM += (y[i] - lp) ** 2; sseP += (y[i] - Math.log(p24)) ** 2; sst2 += (y[i] - yb) ** 2;
+          maeM += Math.abs(Math.exp(lp) * sf - rows[i].pm); maeB += Math.abs(pb - rows[i].pm); maeP += Math.abs(p24 - rows[i].pm); cnt++;
+        });
+      }
+      const cv = { n: cnt, r2M: 1 - sseM / sst2, r2P: 1 - sseP / sst2, maeM: maeM / cnt, maeB: maeB / cnt, maeP: maeP / cnt };
+      const col = i => rows.map(r => r.v[i]);
+      return {
+        m, r2, adj, n, k, terms, cv, smear, q10: quant(e, .1), q90: quant(e, .9), lastDay: Math.max(...rows.map(r => r.day)), days: Math.round(n / 24),
+        mean: mean(rows.map(r => r.pm)), rng: [0, 1, 2, 3, 4].map(i => [Math.floor(Math.min(...col(i))), Math.ceil(Math.max(...col(i))), Math.round(quant(col(i), .5))]),
+        bins: { wind: binsOf(rows, r => r.v[0]), pbl: binsOf(rows, r => r.v[4]), temp: binsOf(rows, r => r.v[2]), hum: binsOf(rows, r => r.v[1]) }
+      };
+    }
+
+    const pct = x => (x >= 0 ? '+' : '') + x.toFixed(1) + '%', pv = p => p < 0.001 ? '<0.001' : p.toFixed(3);
+    async function loadReal() {
+      const lat = live ? live.lat : 28.61, lon = live ? live.lon : 77.21, name = live ? live.place : 'Delhi';
+      $('rStatus').textContent = `Loading 90 days of hourly data for ${name}...`;
+      try {
+        const [wr, ar] = await Promise.all([
+          fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,surface_pressure,boundary_layer_height,precipitation&past_days=90&forecast_days=1&timezone=auto`),
+          fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=pm2_5&past_days=90&forecast_days=1&timezone=auto`)]);
+        if (!wr.ok || !ar.ok) throw new Error();
+        const rows = makeRows((await wr.json()).hourly, (await ar.json()).hourly);
+        if (rows.length < 500) throw new Error();
+        R = analyze(rows); R.name = name; buildReal(); realLoaded = true;
+      } catch (e) { $('rStatus').textContent = 'Could not load or analyse the data. Check your internet connection and press Re-run.'; }
+    }
+    function buildReal() {
+      const sig = R.terms.filter(t => t.p < 0.05).sort((a, b) => b.strength - a.strength);
+      $('rStatus').textContent = `${R.name}: ${R.n} hourly readings over about ${R.days} days. Average PM2.5 ${R.mean.toFixed(0)} µg/m³.`; $('rBody').hidden = false;
+      $('rHead').innerHTML = `<p>Weather and season explain <b>${Math.round(R.r2 * 100)}%</b> of the variation in PM2.5 within these data (R², log scale; adjusted ${R.adj.toFixed(2)}). On days the model had not seen, it explained <b>${Math.round(R.cv.r2M * 100)}%</b>.</p>`
+        + (sig.length ? `<p>Strongest statistically clear drivers: ${sig.slice(0, 3).map(t => `<b>${t.name}</b> (${t.step}: ${pct(t.pct)} PM2.5)`).join('; ')}.</p>` : '<p>No single weather factor was statistically clear after allowing for correlated hours.</p>');
+      $('rTable').innerHTML = '<tr><th>Factor</th><th>Change</th><th>Effect on PM2.5</th><th>95% range</th><th>p-value</th><th>Strength</th></tr>'
+        + R.terms.map(t => {
+          const mx = Math.max(...R.terms.map(x => x.strength));
+          return `<tr><td style="text-align:left">${t.name}</td><td>${t.step}</td><td><b>${pct(t.pct)}</b></td><td>${pct(t.lo)} to ${pct(t.hi)}</td><td>${pv(t.p)}${t.p < 0.05 ? ' ✓' : ''}</td><td style="text-align:left"><span style="display:inline-block;height:12px;border-radius:3px;background:#0e6f7a;width:${Math.round(t.strength / mx * 80)}px"></span></td></tr>`;
+        }).join('');
+      const c = R.cv;
+      $('rCV').innerHTML = '<tr><th>Method</th><th>Fit on unseen days (R²)</th><th>Average error (µg/m³)</th></tr>'
+        + `<tr><td style="text-align:left">Always guess the average</td><td>0.00</td><td>${c.maeB.toFixed(0)}</td></tr>`
+        + `<tr><td style="text-align:left"><b>Weather model</b></td><td><b>${c.r2M.toFixed(2)}</b></td><td><b>${c.maeM.toFixed(0)}</b></td></tr>`
+        + `<tr><td style="text-align:left">Same hour yesterday</td><td>${c.r2P.toFixed(2)}</td><td>${c.maeP.toFixed(0)}</td></tr>`;
+      $('rCVnote').textContent = c.r2P > c.r2M ? 'Yesterday\'s reading beats weather alone. Weather shapes pollution, but emissions and pollution already in the air matter at least as much.' : 'On these data, the weather model predicts unseen days better than repeating yesterday.';
+      const lab = (b, u) => b.map(x => `<div class="cmp"><span style="all:unset;font-size:13px">${x.lo.toFixed(0)}–${x.hi.toFixed(0)} ${u}</span><span style="width:${x.m / Math.max(...b.map(z => z.m)) * 100}%;background:#0e6f7a"></span><span style="all:unset;text-align:right">${x.m.toFixed(0)}</span></div>`).join('');
+      $('rBins').innerHTML = [['Wind speed', R.bins.wind, 'km/h'], ['Boundary-layer height', R.bins.pbl, 'm'], ['Temperature', R.bins.temp, '°C'], ['Humidity', R.bins.hum, '%']].map(x => `<div><b>${x[0]}</b>${lab(x[1], x[2])}</div>`).join('');
+      [['w', 0], ['h', 1], ['t', 2], ['p', 3], ['b', 4]].forEach(([k, i]) => { const s = $('r-' + k); s.min = R.rng[i][0]; s.max = R.rng[i][1]; s.value = R.rng[i][2]; s.oninput = predict; });
+      $('r-hr').oninput = predict; $('r-r').onchange = predict; predict();
+    }
+    function predict() {
+      const g = k => +$('r-' + k).value;
+      ['w', 'h', 't', 'p', 'b'].forEach(k => $('rv-' + k).textContent = g(k)); $('rv-hr').textContent = g('hr') + ':00';
+      const lp = predZ(R.m, feats([g('w'), g('h'), g('t'), g('p'), g('b'), $('r-r').checked ? 1 : 0], g('hr'), R.lastDay));
+      const pm = Math.exp(lp) * R.smear, lo = Math.exp(lp + R.q10), hi = Math.exp(lp + R.q90), a = Math.round(pm2aqi(pm)), c = cat(a);
+      $('rBand').style.background = c.bg; $('rCat').textContent = `${c.face} About ${pm.toFixed(0)} µg/m³ PM2.5 (AQI ≈ ${a}, ${c.en})`;
+      $('rTip').textContent = `80% of similar hours land between ${lo.toFixed(0)} and ${hi.toFixed(0)} µg/m³. About ${(pm / 22).toFixed(1)} cigarettes a day equivalent.`;
+    }
+
+    /* ---------- Lab: simulation ---------- */
+    const KEYS = ['h', 'w', 'a', 't'], RANGE = { h: [0, 100], w: [0, 50], a: [0, 500], t: [-10, 50] }, NAME = { h: 'Humidity', w: 'Wind speed', a: 'AQI', t: 'Temperature' }, UNIT = { h: '%', w: ' km/h', a: '', t: '°C' };
+    const DEF = { h: 50, w: 25, a: 250, t: 20 }, FX0 = { h: { w: -.1, a: .2, t: .1 }, w: { h: -.1, a: -.3, t: -.1 }, a: { h: .1, w: -.2, t: .1 }, t: { h: -.2, w: .1, a: .2 } };
+    let base = { ...DEF }, FX = JSON.parse(JSON.stringify(FX0)), driver = null;
+    const WHY = {
+      hw: 'Humid air tends to be calm, so wind eases.', ha: 'Moist air lets particles swell and linger, so AQI rises.', ht: 'Humid air holds heat, so it feels warmer.',
+      wh: 'Wind mixes in drier air, so humidity drops.', wa: 'Wind spreads pollutants out, so AQI falls.', wt: 'Moving air cools the surface a little.',
+      ah: 'Particles give water vapour something to cling to, so humidity rises.', aw: 'Smog builds up when air is still, so wind drops.', at: 'Haze traps heat, so temperature rises.',
+      th: 'Hotter air dries out, so relative humidity falls.', tw: 'Heat stirs the air, so wind picks up.', ta: 'Heat speeds up smog-forming reactions, so AQI rises.'
+    };
+    const val = k => +$('s-' + k).value;
+    $('simBoxes').innerHTML = KEYS.map(k => `<div class="sl" id="box-${k}"><b>${NAME[k]}</b><div class="v"><span id="v-${k}"></span>${UNIT[k]}</div><input type="range" id="s-${k}" min="${RANGE[k][0]}" max="${RANGE[k][1]}" aria-label="${NAME[k]}"></div>`).join('');
+    function buildCoef() {
+      let h = '<tr><th>If this changes ↓</th>' + KEYS.map(k => `<th>${NAME[k]}</th>`).join('') + '</tr>';
+      KEYS.forEach(s => { h += `<tr><th>${NAME[s]}</th>` + KEYS.map(t => s === t ? '<td>–</td>' : `<td><input type="number" step="0.05" min="-1" max="1" id="c-${s}${t}" value="${FX[s][t]}" aria-label="Effect of ${NAME[s]} on ${NAME[t]}"></td>`).join('') + '</tr>'; });
+      $('coef').innerHTML = h;
+      KEYS.forEach(s => KEYS.forEach(t => { if (s !== t) $('c-' + s + t).oninput = e => { FX[s][t] = Math.max(-1, Math.min(1, +e.target.value || 0)); if (driver) calc(driver); }; }));
+    }
+    function paint() {
+      KEYS.forEach(k => $('v-' + k).textContent = val(k)); const a = val('a'), t = val('t'), h = val('h'), w = val('w'), c = cat(a);
+      let x = ''; if (t > 35) x = ' Hot weather: stay hydrated.'; else if (w > 30) x = ' Strong winds are helping clear the air.'; else if (h > 75) x = ' High humidity can make pollution feel heavier.';
+      $('cBand').style.background = c.bg; $('cCat').textContent = `${c.face} ${c.en} (AQI ${a})`; $('cTip').textContent = c.tip + x;
+    }
+    function setSliders(o) { KEYS.forEach(k => $('s-' + k).value = o[k]); paint(); }
+    function calc(src) {
+      driver = src; const [mn, mx] = RANGE[src], norm = (val(src) - base[src]) / ((mx - mn) / 2), rows = [];
+      KEYS.forEach(k => $('box-' + k).classList.toggle('driver', k === src));
+      for (const t in FX[src]) {
+        const [tn, tx] = RANGE[t], nv = Math.round(Math.max(tn, Math.min(tx, base[t] + FX[src][t] * norm * (tx - tn) / 2))), d = nv - base[t];
+        $('s-' + t).value = nv; rows.push(`<div class="${d > 0 ? 'up' : d < 0 ? 'down' : ''}"><b>${NAME[t]} ${d > 0 ? '↑ +' : d < 0 ? '↓ ' : '→ '}${d}${UNIT[t]}</b><span>${WHY[src + t]}</span></div>`);
+      }
+      $('fx').innerHTML = `<p class="muted">You moved <b>${NAME[src]}</b> to ${val(src)}${UNIT[src]} (start: ${base[src]}${UNIT[src]}).</p>` + rows.join(''); paint();
+    }
+    function resetSim() {
+      base = { ...DEF }; FX = JSON.parse(JSON.stringify(FX0)); driver = null; buildCoef(); setSliders(base);
+      KEYS.forEach(k => $('box-' + k).classList.remove('driver')); $('fx').innerHTML = '<p class="muted">Move a slider to see its effects.</p>';
+    }
+    async function loadLive() {
+      if (!live) await getWeather();
+      if (!live) { $('fx').innerHTML = '<p class="muted">Live data could not load. Check your connection.</p>'; return; }
+      const cl = (k, v) => Math.round(Math.max(RANGE[k][0], Math.min(RANGE[k][1], v)));
+      base = { h: cl('h', live.h), w: cl('w', live.w), a: cl('a', live.aqi ?? DEF.a), t: cl('t', live.t) }; driver = null; setSliders(base);
+      KEYS.forEach(k => $('box-' + k).classList.remove('driver'));
+      $('fx').innerHTML = `<p class="muted">Starting from live values for <b>${live.place}</b>. Now move any slider.</p>`;
+    }
+    KEYS.forEach(k => $('s-' + k).addEventListener('input', () => calc(k)));
+    ['w1', 'w2', 'w3'].forEach(i => $(i).addEventListener('input', updCarbon));
+    buildCoef(); setSliders(base); updCarbon();
+
+    /* ---------- Start ---------- */
+    route(); getWeather();
+  </script>
+</body>
+
+</html>
